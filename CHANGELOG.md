@@ -9,6 +9,20 @@ in `monorepo-java` when it cuts a release; do not hand-edit past entries.
 
 ## [Unreleased]
 
+## [3.1.0] — 2026-12-08
+
+Released from `monorepo-java` a2c3375743c0.
+
+### Added
+
+- publish the cart-converted room amounts on offers
+- publish each rate plan fee amount on room offers
+- support infants as their own occupancy band
+
+### Fixed
+
+- refuse video/webm, which the cdn-worker cannot deliver
+
 ## [3.0.1] — 2026-11-24
 
 Released from `monorepo-java` 08ed4df30a43.
