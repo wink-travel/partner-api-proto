@@ -971,6 +971,44 @@ message SearchRoomRate {
   // rate's `room_rate_id` as its inventory id, an add-on does not -- and that difference is exactly why
   // resolving them belongs to the surface that can act on it.
   int32 add_on_count = 28;
+
+  // How many of `children` are infants by the property's age bands. A subset of `children`, not an addition to
+  // it. Zero when the property has no infant band.
+  int32 infants = 29;
+
+  // The fees inside `unit_extra_charges`: one entry per rate plan fee, in the rate plan's order, for ONE room over
+  // the WHOLE stay, in the same minor units as every other amount here. Empty when the rate plan has no fees.
+  //
+  // The entries add up to `unit_extra_charges`, except where a fee's own amount is finer than the currency's
+  // minor unit.
+  //
+  // To compute the fee amount in another currency the way Wink's cart computes it, at a given rate, do this and
+  // ONLY this: convert each entry (in major units) at the rate, round each result HALF_UP to 2 decimal places
+  // WHATEVER the target currency (also for JPY, KRW or VND), and add them. That 2-decimal sum is for ONE room:
+  // with `quantity` above 1, multiply it by `quantity`. Round for display LAST, after multiplying. Converting
+  // `unit_extra_charges` as one amount, rounding each fee to the target currency's own decimal places, or
+  // rounding for display before multiplying can differ by a minor unit.
+  //
+  // A fee whose own amount is finer than the currency's minor unit (a JPY fee of 100.50, say) cannot be
+  // reproduced this way: its entry is rounded to the minor unit, while the cart converts it with its decimals.
+  //
+  // This is the rule for the FEES only: the cart converts the room's own price night by night, so it does not
+  // make a whole converted total match the cart. For the whole room's amounts in a quoted currency, read
+  // `converted_amounts`.
+  repeated int64 unit_extra_charge_amounts = 30;
+
+  // This rate's room amounts converted the way Wink's cart converts them: at most one entry per
+  // `PropertyCurrency.fx_quotes` entry, in the same order, each converted at that quote's rate. Each night and each
+  // fee is converted and rounded on its own, so the amounts equal what checkout charges in that currency at that
+  // rate, ancillaries excluded.
+  //
+  // Find an entry by its `currency_code`, NEVER by position: a currency this rate cannot be converted into is left
+  // out, so the list can be shorter than `fx_quotes`. Empty when the rate is unavailable or unpriced, or when the stay
+  // has no nightly breakdown. For a currency with no entry, convert the minor-unit amounts above with its
+  // `fx_quotes` rate yourself.
+  //
+  // Display only, like the quotes: a booking is settled in the property's currency. See `ConvertedAmounts`.
+  repeated ConvertedAmounts converted_amounts = 31;
 }
 
 // ---------------------------------------------------------------------------------------------------

@@ -315,8 +315,8 @@ message MediaUrlVariant {
   // literal 0px width.
   optional int32 max_width = 2;
 
-  // The IANA media type this URL returns: one of image/jpeg, image/png, image/webp, image/* or video/mp4,
-  // video/webm. Feed it straight to a Content-Type header or use it to pick a decoder.
+  // The IANA media type this URL returns: one of image/jpeg, image/png, image/webp, image/* or video/mp4.
+  // Feed it straight to a Content-Type header or use it to pick a decoder.
   //
   // This ECHOES what was served, so it reflects the `image_format` and `video_format` you sent on the
   // request. Send neither and images are image/jpeg and video is video/mp4.
@@ -459,13 +459,27 @@ message UserSession {
 // The currency a property's prices are in, and the rates to convert them.
 //
 // ONE RULE: every amount under a property -- its offers, add-ons, ancillaries and calendar entries -- is an
-// integer in minor units of THIS currency, which is the property's own. A response never converts for you, so
-// two properties on one page can carry different currencies and each is exact.
+// integer in minor units of THIS currency, which is the property's own. The ONE exception is a rate's
+// `converted_amounts` (on `RoomRate` and on `SearchRoomRate`), which carries the room amounts already converted
+// into the quoted currencies, as two-decimal strings. Two properties on one page can carry different currencies
+// and each is exact.
 //
-// CONVERTING. Multiply the amount, in major units, by a quote's `rate` and round once at the target currency's
-// own number of decimal places. Convert a TOTAL, not each part: converting every night or fee separately and
-// summing drifts by up to a minor unit per part. Discounts, surcharges and fees have already been applied in
-// the property's currency, so conversion is the last step.
+// PREFER `converted_amounts`. Wink's cart converts each night and each fee on its own and rounds each, so a
+// converted TOTAL can be a minor unit away from what checkout charges. When a rate has a `converted_amounts`
+// entry for the currency you show (match it on `currency_code`), that entry IS the cart's own figure: show it.
+// Those amounts are for display only, have exactly two decimals in every currency, number at most one per
+// `fx_quotes` entry, and are absent when the rate is unavailable or unpriced or the stay has no nightly
+// breakdown.
+//
+// CONVERTING, the fallback when there is no entry for your currency. Multiply the amount, in major units, by a
+// quote's `rate` and round once at the target currency's own number of decimal places. Convert a TOTAL, not each
+// part: converting your own sum night by night only adds drift on top of the cart's. Discounts, surcharges and
+// fees have already been applied in the property's currency, so conversion is the last step.
+//
+// In that fallback, a rate plan's fees are the exception: Wink's cart converts each fee on its own, so to compute
+// a fee amount the way the cart does at a given rate, convert each `unit_extra_charge_amounts` entry (on
+// `RoomRate` and on `SearchRoomRate`) separately, with the rounding that field describes, rather than converting
+// `unit_extra_charges` as one amount. `converted_amounts` already does this for you.
 //
 // QUOTES ARE FOR DISPLAY AND REPORTING. They never bind a charge: a booking is settled in the property's
 // currency whatever you showed the traveller.
@@ -547,8 +561,8 @@ message RoomConfiguration {
 // A number of children of the same age.
 message ChildOccupancy {
 
-  // Age at check-in, in years. Zero is valid — infants are priced differently from older children, not
-  // ignored.
+  // Age on the booking date, in completed years. Zero is valid — infants are priced differently from older
+  // children, not ignored.
   int32 age = 1;
 
   // How many children of this age. Defaults to 1.
@@ -622,6 +636,10 @@ message RoomTypeOffers {
 //
 //   total = (unit_price + unit_extra_charges) x quantity
 //
+// `unit_extra_charge_amounts` breaks step 3 down fee by fee. To compute the fees in another currency the way
+// Wink's cart does, convert each of those entries separately as that field describes, rather than converting
+// `unit_extra_charges` as one amount.
+//
 // WHY THE SURCHARGES SIT INSIDE THE STRIKETHROUGH. A strikethrough is a promise that the traveller is
 // saving the difference, so the two prices must differ ONLY by things that are actually discounts. Put an
 // extra-adult surcharge outside it and the "was" price falls BELOW the "now" price for any room with a
@@ -641,6 +659,11 @@ message RoomTypeOffers {
 // `PropertyCurrency.currency_code` — divide by 10^`currency_exponent` to get the real value. The currency and
 // its exponent are stated once per property instead of on every amount, so a property's amounts are directly
 // addable with exact integer arithmetic and no rounding.
+//
+// The ONE exception is `converted_amounts`: the same room amounts already converted into the property's quoted
+// currencies the way Wink's cart converts them, as decimal strings with exactly two decimals. To show a price in
+// a quoted currency, prefer its entry (matched on `currency_code`) over converting the minor-unit amounts
+// yourself; it is for display only.
 //
 // The same vocabulary means the same things on the ancillary side — see `AncillaryOffer`.
 message RoomRate {
@@ -806,6 +829,78 @@ message RoomRate {
   // This is the property's true position, not a banded or capped figure. Treat it as commercially
   // sensitive: it is exact enough to reconstruct a property's booking curve if sampled over time.
   int32 rooms_left = 25;
+
+  // How many of `children` are infants by the property's age bands. A subset of `children`, not an addition to
+  // it. Zero when the property has no infant band.
+  int32 infants = 29;
+
+  // The fees inside `unit_extra_charges`: one entry per rate plan fee, in the rate plan's order, for ONE room over
+  // the WHOLE stay, in the same minor units as every other amount here. Empty when the rate plan has no fees.
+  //
+  // The entries add up to `unit_extra_charges`, except where a fee's own amount is finer than the currency's
+  // minor unit.
+  //
+  // To compute the fee amount in another currency the way Wink's cart computes it, at a given rate, do this and
+  // ONLY this: convert each entry (in major units) at the rate, round each result HALF_UP to 2 decimal places
+  // WHATEVER the target currency (also for JPY, KRW or VND), and add them. That 2-decimal sum is for ONE room:
+  // with `quantity` above 1, multiply it by `quantity`. Round for display LAST, after multiplying. Converting
+  // `unit_extra_charges` as one amount, rounding each fee to the target currency's own decimal places, or
+  // rounding for display before multiplying can differ by a minor unit.
+  //
+  // A fee whose own amount is finer than the currency's minor unit (a JPY fee of 100.50, say) cannot be
+  // reproduced this way: its entry is rounded to the minor unit, while the cart converts it with its decimals.
+  //
+  // This is the rule for the FEES only: the cart converts the room's own price night by night, so it does not
+  // make a whole converted total match the cart. For the whole room's amounts in a quoted currency, read
+  // `converted_amounts`.
+  repeated int64 unit_extra_charge_amounts = 30;
+
+  // This rate's room amounts converted the way Wink's cart converts them: at most one entry per
+  // `PropertyCurrency.fx_quotes` entry, in the same order, each converted at that quote's rate. Each night and each
+  // fee is converted and rounded on its own, so the amounts equal what checkout charges in that currency at that
+  // rate, ancillaries excluded.
+  //
+  // Find an entry by its `currency_code`, NEVER by position: a currency this rate cannot be converted into is left
+  // out, so the list can be shorter than `fx_quotes`. Empty when the rate is unavailable or unpriced, or when the stay
+  // has no nightly breakdown. For a currency with no entry, convert the minor-unit amounts above with its
+  // `fx_quotes` rate yourself.
+  //
+  // Display only, like the quotes: a booking is settled in the property's currency. See `ConvertedAmounts`.
+  repeated ConvertedAmounts converted_amounts = 31;
+}
+
+// One rate's room amounts in one currency of the property's `PropertyCurrency.fx_quotes`, converted the way Wink's
+// cart converts them: each night and each fee converted and rounded on its own, so every amount equals what checkout
+// charges in that currency at that quote's rate, ancillaries excluded.
+//
+// Unlike every other amount in this API these are NOT integers in minor units: each is a plain decimal string with
+// EXACTLY two decimals in EVERY currency, also JPY, KRW or VND ("37.78", "0.00", "5473.44"), never an exponent. Two
+// decimals is the cart's own rounding; round to the currency's own minor unit for display, last.
+//
+// Every field except `total` is for ONE room over the WHOLE stay, as the `unit_` fields of the rate are.
+//
+// Display only: a booking is settled in the property's currency. A rate carries at most one of these per
+// `fx_quotes` entry; match them on `currency_code`. A rate has none when it is unavailable or unpriced or its stay
+// has no nightly breakdown, and none for a currency it cannot be converted into.
+message ConvertedAmounts {
+
+  // ISO 4217 code; equals the `currency_code` of one of the property's `fx_quotes`. Match entries on it, never on
+  // position.
+  string currency_code = 1;
+
+  // One room, whole stay, before promotion and channel discount: the converted `unit_strikethrough_price`.
+  string unit_strikethrough_price = 2;
+
+  // One room, whole stay, after every adjustment, fees excluded: the cart's room price in this currency.
+  string unit_price = 3;
+
+  // One room, whole stay, the rate plan's fees, each converted and rounded on its own as the cart does; "0.00"
+  // without fees.
+  string unit_extra_charges = 4;
+
+  // (`unit_price` + `unit_extra_charges`) x `quantity`: the cart's display total for this rate, every room,
+  // ancillaries excluded.
+  string total = 5;
 }
 
 // One reason this rate differs from the property's plain price.
@@ -838,7 +933,8 @@ enum AdjustmentType {
   // Surcharge for adults beyond the rate's included occupancy. Raises the price.
   ADJUSTMENT_TYPE_EXTRA_ADULT = 1;
 
-  // Surcharge for children beyond the rate's included occupancy. Raises the price.
+  // Surcharge for children beyond the rate's included occupancy. Infants are not counted here when the
+  // property has an infant age cutoff. Raises the price.
   ADJUSTMENT_TYPE_EXTRA_CHILD = 2;
 
   // Reduction for a room occupied by a single guest. Lowers the price.
@@ -853,6 +949,9 @@ enum AdjustmentType {
 
   // Your channel or membership terms. Lowers the price.
   ADJUSTMENT_TYPE_CHANNEL = 6;
+
+  // Charge for each infant, set by the rate plan. There is no included infant count. Raises the price.
+  ADJUSTMENT_TYPE_EXTRA_INFANT = 7;
 }
 
 // Which meals a rate includes.

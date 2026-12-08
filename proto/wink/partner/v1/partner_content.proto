@@ -238,8 +238,8 @@ message GetPropertiesRequest {
   // asked for something else. Whatever is served is echoed back on `MediaUrlVariant.format`.
   string image_format = 7;
 
-  // IANA media type for the PLAYABLE video delivery URLs, `stream` and `preview`: video/mp4 (the
-  // default) or video/webm. Empty means video/mp4.
+  // IANA media type for the PLAYABLE video delivery URLs, `stream` and `preview`: video/mp4, which
+  // is the only one. Empty means video/mp4.
   //
   // This does NOT affect `poster` and `thumbnail`. Those are still frames extracted from the video, so
   // they are images and follow `image_format`. An unrecognised value is rejected with INVALID_ARGUMENT.
@@ -296,8 +296,8 @@ message GetPropertyRequest {
   // asked for something else. Whatever is served is echoed back on `MediaUrlVariant.format`.
   string image_format = 6;
 
-  // IANA media type for the PLAYABLE video delivery URLs, `stream` and `preview`: video/mp4 (the
-  // default) or video/webm. Empty means video/mp4.
+  // IANA media type for the PLAYABLE video delivery URLs, `stream` and `preview`: video/mp4, which
+  // is the only one. Empty means video/mp4.
   //
   // This does NOT affect `poster` and `thumbnail`. Those are still frames extracted from the video, so
   // they are images and follow `image_format`. An unrecognised value is rejected with INVALID_ARGUMENT.
@@ -449,8 +449,8 @@ message GetRoomTypeRequest {
   // asked for something else. Whatever is served is echoed back on `MediaUrlVariant.format`.
   string image_format = 4;
 
-  // IANA media type for the PLAYABLE video delivery URLs, `stream` and `preview`: video/mp4 (the
-  // default) or video/webm. Empty means video/mp4.
+  // IANA media type for the PLAYABLE video delivery URLs, `stream` and `preview`: video/mp4, which
+  // is the only one. Empty means video/mp4.
   //
   // This does NOT affect `poster` and `thumbnail`. Those are still frames extracted from the video, so
   // they are images and follow `image_format`. An unrecognised value is rejected with INVALID_ARGUMENT.
@@ -983,7 +983,7 @@ message PropertyPolicy {
   // Whether children are accepted.
   bool children_allowed = 3;
 
-  // Minimum age accepted, when the property sets one.
+  // Highest age, inclusive, counted as a child. -1 when the property sets none.
   int32 children_minimum_age = 4;
 
   // Whether pets are accepted.
@@ -1006,6 +1006,9 @@ message PropertyPolicy {
 
   // How parking is accessed, e.g. valet or self.
   string parking_access = 11;
+
+  // Highest age, inclusive, counted as an infant. Absent when the property has no infant age band.
+  optional int32 infant_maximum_age = 12;
 }
 
 // CHANNEL SCOPING for the bookable collections. NOT an access-control gate.
@@ -1052,7 +1055,7 @@ message RoomTypeContent {
   // Display order within the property, ascending.
   int32 sort = 5;
 
-  // Total guests, adults plus children.
+  // Total guests, adults plus children, infants included.
   int32 max_occupancy = 6;
 
   // Minimum guests required.
@@ -1061,7 +1064,7 @@ message RoomTypeContent {
   // Maximum adults.
   int32 max_adult_occupancy = 8;
 
-  // Maximum children.
+  // Maximum children; more children may use unused adult places.
   int32 max_child_occupancy = 9;
 
   // Rooms of this type at the property.
@@ -1132,6 +1135,13 @@ message RoomTypeContent {
 
   // Whether the room is shared with other guests, as in a dorm bed.
   bool shared_room = 31;
+
+  // Maximum infants; 0 means the room takes none. Absent when the room sets no infant limit, and infants then
+  // count as children for room fit.
+  optional int32 max_infant_occupancy = 32;
+
+  // Maximum adults plus children. Absent when the room has no combined limit.
+  optional int32 max_adult_child_occupancy = 33;
 }
 
 // Gender assignment of a room, for gender-segregated accommodation such as hostel dorms.

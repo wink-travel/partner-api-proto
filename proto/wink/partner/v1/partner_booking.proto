@@ -283,9 +283,14 @@ message BookedStay {
   int32 quantity = 6;
   int32 adults = 7;
 
-  // One entry per child, carrying that child's age at check-in. Ages drive pricing, so an empty list means
-  // no children rather than unknown ages.
+  // One entry per child, carrying that child's age on the booking date in completed years. Ages drive
+  // pricing, so an empty list means no children rather than unknown ages.
   repeated int32 child_ages = 8;
+
+  // How many of the children in each room were infants by the property's age bands WHEN BOOKED. A subset of
+  // the children in `child_ages`; read it rather than classifying the ages yourself, since a property can change
+  // its bands afterwards. Zero when the property had no infant band.
+  int32 infants = 9;
 }
 
 // A person on the booking. Deliberately not the platform's user model: an agency needs to contact somebody
