@@ -132,8 +132,13 @@ service Booking {
   // comes back is decided by the rate's cancellation policy, not by this call — read `refund` on the
   // response rather than assuming.
   //
-  // Returns NOT_FOUND for an unknown or other-agency booking, and FAILED_PRECONDITION when the booking is
-  // in a status that cannot be cancelled.
+  // Only an agency that both acquired and disburses the booking's payment may send a `type` other than
+  // CANCELLATION, since the other types skip the policy or record a no-show. The booking's own agency
+  // gets INVALID_ARGUMENT otherwise.
+  //
+  // Returns NOT_FOUND for an unknown or other-agency booking, and also for one that is already cancelled
+  // or in a status that cannot be cancelled. INVALID_ARGUMENT covers the `type` restriction above and a
+  // no-show sent before the arrival day.
   rpc CancelBooking (CancelBookingRequest) returns (CancelBookingResponse) {}
 
   // Re-send the traveller's confirmation email
@@ -146,11 +151,18 @@ service Booking {
 
   // Immediately refund one booking
   //
-  // Full refund inside the configured immediate-refund window. MOVES MONEY, so `idempotency_key` is
+  // Full refund, with no time limit. MOVES MONEY, so `idempotency_key` is
   // REQUIRED with the same semantics as CreateBooking — a retried refund is a double refund.
   //
-  // Returns NOT_FOUND for an unknown or other-agency booking, and FAILED_PRECONDITION when the booking is
-  // outside the immediate-refund window or already refunded.
+  // It ignores the cancellation policy, so it is only available to the booking's own agency, and only when
+  // that agency both acquired and disburses the payment. Its own agency gets INVALID_ARGUMENT
+  // otherwise: use CancelBooking, which applies the policy.
+  //
+  // From the arrival day on (property time) Wink's platform fee is not refunded: the guest's refund is still
+  // yours to pay in full, and the refund reported on the booking is short of its total by that fee.
+  //
+  // Returns NOT_FOUND for an unknown id, PERMISSION_DENIED for a booking the agency has no part in, and
+  // ABORTED when a refund is already pending or done.
   rpc RefundBooking (RefundBookingRequest) returns (RefundBookingResponse) {}
 
   // Immediately refund every booking in a group
@@ -158,8 +170,10 @@ service Booking {
   // The group equivalent of RefundBooking. MOVES MONEY; `idempotency_key` is REQUIRED and covers the whole
   // group, so a retry cannot half-refund it.
   //
+  // The restriction on RefundBooking applies to each booking.
+  //
   // A booking that cannot be refunded does NOT fail the call — it comes back carrying an `error`, the same
-  // judgement GetProperties makes about an unknown id in a batch. One booking outside its window must not
+  // judgement GetProperties makes about an unknown id in a batch. One booking that was already refunded must not
   // deny the agency the refunds it is owed on the rest.
   //
   // Returns NOT_FOUND when the group has no bookings belonging to this agency.

@@ -9,6 +9,21 @@ in `monorepo-java` when it cuts a release; do not hand-edit past entries.
 
 ## [Unreleased]
 
+## [3.2.0] — 2026-12-26
+
+Released from `monorepo-java` 556d064ea814.
+
+### Added
+
+- do not charge add-ons for infants and allow guest-type restrictions
+
+### Fixed
+
+- keep Wink's platform fee when an agent refunds from the arrival day on
+- only self-managed agents and hotels may waive a cancellation policy
+- stop publishing a closed free-cancellation window as refundable
+- count refundable days on the property's calendar
+
 ## [3.1.0] — 2026-12-08
 
 Released from `monorepo-java` a2c3375743c0.
