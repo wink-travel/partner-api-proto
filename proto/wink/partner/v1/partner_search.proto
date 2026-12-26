@@ -879,10 +879,10 @@ message SearchRoomRate {
   // True if the stay can be cancelled without charge before the policy's deadline.
   bool refundable = 15;
 
-  // How many days from TODAY the traveller has left to cancel free of charge, and -1 when the rate is not
-  // refundable at all. Zero means the free-cancellation window closes today.
+  // How many days from TODAY (the date at the property) the traveller has left to cancel free of charge, and -1 when the rate is not
+  // refundable or its free-cancellation window has closed. Zero means the free-cancellation window closes today.
   //
-  // Derived as (days until check-in) − (the policy's days-before-arrival deadline), floored at 0 — the same
+  // Derived as (days until check-in) − (the policy's days-before-arrival deadline), or -1 once that has passed — the same
   // calculation `RoomTypeBestPriceForDateRange` publishes. It is relative to the moment of the response and
   // will drift as the stay approaches, so treat it as display data, not something to cache.
   int32 refundable_until_days = 16;

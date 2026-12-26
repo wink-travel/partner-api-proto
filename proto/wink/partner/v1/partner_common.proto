@@ -735,10 +735,10 @@ message RoomRate {
   // True if the stay can be cancelled without charge before the policy's deadline.
   bool refundable = 15;
 
-  // How many days from TODAY the traveller has left to cancel free of charge, and -1 when the rate is not
-  // refundable at all. Zero means the free-cancellation window closes today.
+  // How many days from TODAY (the date at the property) the traveller has left to cancel free of charge, and -1 when the rate is not
+  // refundable or its free-cancellation window has closed. Zero means the free-cancellation window closes today.
   //
-  // Derived as (days until check-in) − (the policy's days-before-arrival deadline), floored at 0 — the same
+  // Derived as (days until check-in) − (the policy's days-before-arrival deadline), or -1 once that has passed — the same
   // calculation `RoomTypeBestPriceForDateRange` publishes. It is relative to the moment of the response and
   // will drift as the stay approaches, so treat it as display data, not something to cache.
   int32 refundable_until_days = 16;
@@ -1170,18 +1170,29 @@ message AncillaryOffer {
   //   PER_STAY, PER_NIGHT, PER_DAY, PER_USE, PER_HOUR
   //                                          quantity = 1 per room
   //   PER_PERSON, PER_PERSON_PER_NIGHT, PER_PERSON_PER_HOUR
-  //                                          quantity = guests in that room (adults + children)
+  //                                          quantity = adults + children in that room, infants not counted
   //   PER_ADULT, PER_ADULT_PER_NIGHT, PER_ADULT_PER_HOUR
   //                                          quantity = adults in that room
   //   PER_CHILD, PER_CHILD_PER_NIGHT, PER_CHILD_PER_HOUR
-  //                                          quantity = children in that room (never less than 1)
+  //                                          quantity = children in that room, infants not counted; a room with no
+  //                                          such child is not charged
   //
-  // ADULTS AND CHILDREN ARE COUNTED BY THE PROPERTY'S CHILD AGE CUT-OFF, not by how you labelled the guests:
-  // a guest older than the property's `children_minimum_age` counts as an ADULT, one at or below it as a
-  // CHILD, exactly as the room itself is priced. A property that declares no cut-off counts only the
-  // room's adults. Send every child's real age in `child_ages`: it decides the quantity.
+  // GUESTS ARE COUNTED BY THE PROPERTY'S AGE CUT-OFFS, not by how you labelled them: a guest older than the
+  // property's `children_minimum_age` counts as an ADULT, one at or below it as a CHILD, exactly as the room itself
+  // is priced, and a CHILD at or below the property's infant cut-off is an INFANT. A property that declares no child
+  // cut-off counts every listed child as a child. Send every child's real age in `child_ages`: it decides the quantity.
   //
-  // then multiply by nights as the table above says. With N identical rooms the charge is repeated N
+  // GUEST-TYPE RESTRICTIONS. A property can restrict an offer to infants, children or both (a crib, a nanny
+  // service); `guest_types` says which. A mandatory offer's per-person and per-child quantities count only those
+  // guests (infants included when it is restricted to them), and a room that has none is not charged and no error
+  // is raised. For an offer you add yourself, CreateBooking answers INVALID_ARGUMENT when the room has none.
+  //
+  // INFANTS AND LIMITS. An infant does not count towards `min_pax` or `max_pax`. CreateBooking answers
+  // INVALID_ARGUMENT when you send a PER_PERSON, PER_PERSON_PER_NIGHT, PER_CHILD or PER_CHILD_PER_NIGHT offer with a
+  // quantity above the guests it counts, over all rooms of the line. Offers of a venue (restaurant, spa, meeting
+  // room, activity, attraction, place) have no quantity limit: people who are not staying can attend.
+  //
+  // For a per-night type that quantity is charged for every night. With N identical rooms the charge is repeated N
   // times. The stay runs from the property's check-in time on the arrival date (14:00 when it declares none)
   // to the same time on the departure date, so nights are whole nights. An hourly mandatory offer is
   // priced for a single one-hour window starting at that check-in time, since there is no time window at
@@ -1214,6 +1225,23 @@ message AncillaryOffer {
   // plus your requested language. Empty when none applies. This is the OFFER's own promotion text, not the
   // add-on's description (that is on Content), and not `promotion`, which is a promo code.
   repeated Description offer_details = 14;
+
+  // The guest types this offer is restricted to. EMPTY MEANS EVERYONE. Show a restricted offer only for a room
+  // with a guest of one of these types, by the property's age cut-offs (see `mandatory` above).
+  repeated GuestType guest_types = 15;
+}
+
+// A kind of guest an `AncillaryOffer` can be restricted to.
+enum GuestType {
+
+  // Not set; ignored.
+  GUEST_TYPE_UNSPECIFIED = 0;
+
+  // A child at or below the property's infant cut-off.
+  GUEST_TYPE_INFANT = 1;
+
+  // A child by the property's child cut-off who is not an infant.
+  GUEST_TYPE_CHILD = 2;
 }
 
 // How a non-room item is sold, and therefore how to multiply `AncillaryOffer.unit_price` up to a total.

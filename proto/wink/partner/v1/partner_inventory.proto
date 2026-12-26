@@ -501,7 +501,7 @@ message RatePeriodEntry {
   // True if it can be cancelled without charge before the policy's deadline.
   bool refundable = 7;
 
-  // Days from TODAY until free cancellation closes; -1 when not refundable, 0 when it closes today. Same
+  // Days from TODAY (the date at the property) until free cancellation closes; -1 when not refundable or the window has closed, 0 when it closes today. Same
   // calculation as `RoomRate.refundable_until_days`.
   int32 refundable_until_days = 8;
 
@@ -575,7 +575,7 @@ message RoomTypeRateOffer {
   // True if it can be cancelled without charge before the policy's deadline.
   bool refundable = 6;
 
-  // Days from TODAY until free cancellation closes; -1 when not refundable, 0 when it closes today. Same
+  // Days from TODAY (the date at the property) until free cancellation closes; -1 when not refundable or the window has closed, 0 when it closes today. Same
   // calculation as `RoomRate.refundable_until_days`.
   int32 refundable_until_days = 7;
 
