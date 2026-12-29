@@ -112,8 +112,9 @@ service Inventory {
   // The best available rate for every check-in/check-out combination across a date range — what you need to
   // render a "cheapest night to stay" calendar without one call per date.
   //
-  // Only public rate plans are priced unless you ask for other kinds with `rate_plan_types`, so a member,
-  // closed-user-group, wholesale or negotiated rate can never become the "cheapest night" you show to everyone.
+  // Only public rate plans are priced. For now `rate_plan_types` can only ask for public rate plans: a member,
+  // closed-user-group, promo-code, negotiated, wholesale or opaque rate can never become the "cheapest night"
+  // you show to everyone.
   //
   // Billed as one hotel-night unit per calendar day in the window, i.e. `period_in_days` units.
   rpc GetRatePeriod (GetRatePeriodRequest) returns (GetRatePeriodResponse) {}
@@ -121,8 +122,8 @@ service Inventory {
   // Room type rate calendar
   //
   // For every date range of a calendar, the best available offer for each room type, cheapest first, so you
-  // can show "from" prices per room type. You choose which kinds of rate plan are considered with
-  // `rate_plan_types`, and can restrict the result to refundable offers or offers that include breakfast.
+  // can show "from" prices per room type. Only public rate plans are considered for now (see
+  // `rate_plan_types`), and you can restrict the result to refundable offers or offers that include breakfast.
   // A room type with no qualifying available offer in a range is left out of that range.
   //
   // Results are cached for up to 120 seconds; a change to a rate or rate plan normally shows sooner, but it can
@@ -239,9 +240,11 @@ message GetRatePeriodRequest {
   // `UserSession.quote_currencies`. The platform currency (USD) is always quoted as well.
   repeated string quote_currencies = 6;
 
-  // Which kinds of rate plan to price. A rate plan is priced when it carries at least one of these.
-  // Omit it, or send only `RATE_PLAN_AUDIENCE_UNSPECIFIED`, to price public rate plans only.
-  // `RATE_PLAN_AUDIENCE_UNSPECIFIED` mixed into a longer list is ignored. Same meaning as
+  // Which kinds of rate plan to price. Only public rate plans can be requested for now: omit it, or send
+  // `RATE_PLAN_AUDIENCE_PUBLIC` or `RATE_PLAN_AUDIENCE_UNSPECIFIED`, to price public rate plans.
+  // `RATE_PLAN_AUDIENCE_UNSPECIFIED` mixed into a longer list is ignored. Any other kind, alone or next to
+  // `RATE_PLAN_AUDIENCE_PUBLIC`, fails the call with `PERMISSION_DENIED`; it is never silently dropped. A value
+  // this server does not know fails with `INVALID_ARGUMENT`. Same meaning as
   // `GetRoomTypeRatePeriodRequest.rate_plan_types`.
   //
   // A date range with no available plan of the kinds you asked for is left out of the calendar -- an empty
@@ -273,14 +276,16 @@ message GetRoomTypeRatePeriodRequest {
   // `UserSession.quote_currencies`. The platform currency (USD) is always quoted as well.
   repeated string quote_currencies = 6;
 
-  // Which kinds of rate plan to consider. A rate plan is considered when it carries at least one of these.
-  // Omit it, or send only `RATE_PLAN_AUDIENCE_UNSPECIFIED`, to consider public rate plans only.
-  // `RATE_PLAN_AUDIENCE_UNSPECIFIED` mixed into a longer list is ignored.
+  // Which kinds of rate plan to consider. Only public rate plans can be requested for now: omit it, or send
+  // `RATE_PLAN_AUDIENCE_PUBLIC` or `RATE_PLAN_AUDIENCE_UNSPECIFIED`, to consider public rate plans.
+  // `RATE_PLAN_AUDIENCE_UNSPECIFIED` mixed into a longer list is ignored. Any other kind (for example
+  // `RATE_PLAN_AUDIENCE_MEMBER`), alone or next to `RATE_PLAN_AUDIENCE_PUBLIC`, fails the call with
+  // `PERMISSION_DENIED`; it is never silently dropped. A value this server does not know fails with
+  // `INVALID_ARGUMENT`.
   //
-  // A rate plan is returned only when the property sells it through your account's sales channel AND it
-  // carries at least one of the kinds you asked for. Asking for a kind (for example
-  // `RATE_PLAN_AUDIENCE_MEMBER`) that the property has no rate plans of, or has not made available to your
-  // channel, returns nothing for it -- an empty result, not an error.
+  // A rate plan is returned only when the property sells it through your account's sales channel AND it is
+  // public. A property with no public rate plan available to your channel returns nothing -- an empty result,
+  // not an error.
   repeated RatePlanAudience rate_plan_types = 7;
 
   // When true, only refundable offers are considered.

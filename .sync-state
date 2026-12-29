@@ -1,6 +1,6 @@
 {
-  "monorepo_java_commit": "556d064ea814ad100557efcc8c9d7199312955d0",
-  "proto_commit": "ded48bf102f47a33a610c25326d4b9c386345208",
-  "last_published_at": "2026-12-26T11:41:45Z",
-  "version": "3.2.0"
+  "monorepo_java_commit": "5522c0e8b8bba57af50f47e7bdab3b08fb765289",
+  "proto_commit": "fc799985211baa1a7faab47514600f655ebba89c",
+  "last_published_at": "2026-12-29T05:14:03Z",
+  "version": "3.2.1"
 }
