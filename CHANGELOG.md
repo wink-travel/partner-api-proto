@@ -9,6 +9,14 @@ in `monorepo-java` when it cuts a release; do not hand-edit past entries.
 
 ## [Unreleased]
 
+## [3.2.1] — 2026-12-29
+
+Released from `monorepo-java` 5522c0e8b8bb.
+
+### Fixed
+
+- refuse non-public rate_plan_types on the Partner rate calendars
+
 ## [3.2.0] — 2026-12-26
 
 Released from `monorepo-java` 556d064ea814.

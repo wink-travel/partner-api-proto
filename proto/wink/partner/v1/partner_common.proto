@@ -1059,9 +1059,9 @@ enum InventoryScope {
 
 // Who a rate plan is sold to.
 //
-// A rate plan carries one or more of these. Use them to choose which kinds of rate plan a rate calendar
-// should consider, and to label an offer. They are a classification only: they do not hide or mask the
-// property and they do not grant access to anything.
+// A rate plan carries one or more of these, and they label an offer. A rate calendar's `rate_plan_types` can
+// only ask for `RATE_PLAN_AUDIENCE_PUBLIC` for now; any other value fails with `PERMISSION_DENIED`. They are a
+// classification only: they do not hide or mask the property and they do not grant access to anything.
 enum RatePlanAudience {
 
   // Not set; ignored. Sending only this is the same as sending nothing, which selects
