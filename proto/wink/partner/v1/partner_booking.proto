@@ -158,8 +158,7 @@ service Booking {
   // that agency both acquired and disburses the payment. Its own agency gets INVALID_ARGUMENT
   // otherwise: use CancelBooking, which applies the policy.
   //
-  // From the arrival day on (property time) Wink's platform fee is not refunded: the guest's refund is still
-  // yours to pay in full, and the refund reported on the booking is short of its total by that fee.
+  // The refund includes Wink's platform fee, whatever the date.
   //
   // Returns NOT_FOUND for an unknown id, PERMISSION_DENIED for a booking the agency has no part in, and
   // ABORTED when a refund is already pending or done.
