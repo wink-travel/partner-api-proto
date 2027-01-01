@@ -9,6 +9,14 @@ in `monorepo-java` when it cuts a release; do not hand-edit past entries.
 
 ## [Unreleased]
 
+## [3.2.2] — 2027-01-01
+
+Released from `monorepo-java` 6754ad4364cb.
+
+### Fixed
+
+- charge the platform fee on a cancelled agency booking only when the hotel keeps money
+
 ## [3.2.1] — 2026-12-29
 
 Released from `monorepo-java` 5522c0e8b8bb.
